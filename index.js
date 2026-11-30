@@ -86,7 +86,11 @@ export function deserialize(object) {
   }
 
   if (object.cause !== undefined) {
-    error.cause = deserialize(object.cause);
+    Object.defineProperty(error, "cause", {
+      configurable: true,
+      value: deserialize(object.cause),
+      writable: true,
+    });
   }
 
   for (const key of Object.keys(object)) {
