@@ -65,3 +65,15 @@ test("restoring names keeps native error enumerability", (t) => {
   t.false(Object.getOwnPropertyDescriptor(custom, "name").enumerable);
   t.deepEqual(Object.keys(custom), []);
 });
+
+test("restoring causes keeps native Error property descriptors", (t) => {
+  const original = new Error("outer", { cause: new TypeError("inner") });
+  const restored = deserialize(serialize(original));
+  const descriptor = Object.getOwnPropertyDescriptor(restored, "cause");
+  t.true(descriptor.value instanceof TypeError);
+  t.is(descriptor.value.message, "inner");
+  t.false(descriptor.enumerable);
+  t.true(descriptor.configurable);
+  t.true(descriptor.writable);
+  t.deepEqual(Object.keys(restored), []);
+});
