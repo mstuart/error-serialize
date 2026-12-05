@@ -1,5 +1,6 @@
 import { expectError, expectType } from "tsd";
-import { deserialize, type SerializedError, serialize } from "./index.js";
+import type { SerializedError } from "./index.js";
+import { deserialize, serialize } from "./index.js";
 
 const serialized = serialize(new Error("test"));
 expectType<SerializedError>(serialized);
