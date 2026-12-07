@@ -4,6 +4,11 @@ import { deserialize, serialize } from "./index.js";
 
 const serialized = serialize(new Error("test"));
 expectType<SerializedError>(serialized);
+expectType<unknown>(serialized.cause);
+expectError(serialized.cause?.message);
+expectType<Error>(
+  deserialize({ message: "outer", name: "Error", cause: "reason" })
+);
 
 const deserialized = deserialize({ message: "test", name: "Error" });
 expectType<Error>(deserialized);

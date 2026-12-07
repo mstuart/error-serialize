@@ -65,6 +65,14 @@ test("serialize handles deeply nested cause chain", (t) => {
   t.is(serialized.cause.cause.message, "root");
 });
 
+test("round-trip preserves non-Error cause values", (t) => {
+  for (const cause of ["reason", 0, false, null, { detail: "reason" }]) {
+    const serialized = serialize(new Error("wrapper", { cause }));
+    t.is(serialized.cause, cause);
+    t.deepEqual(deserialize(serialized).cause, cause);
+  }
+});
+
 test("serialize returns non-Error values as-is", (t) => {
   t.is(serialize("string"), "string");
   t.is(serialize(42), 42);
