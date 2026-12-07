@@ -91,6 +91,10 @@ restored.cause instanceof RangeError;
 //=> true
 ```
 
+A cause does not have to be an Error. Serialization leaves non-Error causes unchanged,
+so the TypeScript type for `serialized.cause` is `unknown`. Narrow it before
+accessing properties.
+
 ## API
 
 ### serialize(error)

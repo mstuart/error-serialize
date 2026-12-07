@@ -1,5 +1,6 @@
 export interface SerializedError {
-  cause?: SerializedError;
+  /** A serialized Error or an unchanged non-Error cause value. */
+  cause?: unknown;
   code?: string;
   errors?: unknown[];
   message: string;
