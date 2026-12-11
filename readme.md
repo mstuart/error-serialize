@@ -109,7 +109,11 @@ The Error object to serialize.
 
 ### deserialize(object)
 
-Returns an `Error` instance reconstructed from the plain object. Maps `name` to built-in error constructors (`TypeError`, `RangeError`, etc.). Recursively deserializes cause chains and reconstructs `AggregateError` members. Non-error objects are returned as-is.
+Reconstructs an `Error` from any object with string `name` and `message`
+properties. Other values pass through unchanged. Maps `name` to built-in error
+constructors and applies the same rule to causes and `AggregateError` members.
+For example, a plain cause object with `name: "TypeError"` and a string
+`message` becomes a `TypeError` when deserialized.
 
 #### object
 

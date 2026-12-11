@@ -33,7 +33,8 @@ export function serialize(error: unknown): unknown;
 Deserialize a plain object back into an Error instance, reconstructing cause chains and custom properties.
 
 @param object - The plain object to deserialize.
-@returns A reconstructed Error instance, or the input as-is if not a valid error object.
+@returns A reconstructed Error for objects with string name and message properties.
+Other inputs pass through unchanged. The same rule applies to causes and AggregateError members.
 
 @example
 ```
