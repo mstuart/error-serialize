@@ -149,6 +149,21 @@ test("deserialize handles cause chain", (t) => {
   t.is(error.cause.message, "root cause");
 });
 
+test("deserializes a plain cause with a string name and message as an error", (t) => {
+  const cause = {
+    detail: "invalid product",
+    message: "invalid input",
+    name: "TypeError",
+  };
+  const serialized = serialize(new Error("wrapper", { cause }));
+  const restored = deserialize(JSON.parse(JSON.stringify(serialized)));
+
+  t.is(serialized.cause, cause);
+  t.true(restored.cause instanceof TypeError);
+  t.is(restored.cause.message, cause.message);
+  t.is(restored.cause.detail, cause.detail);
+});
+
 test("deserialize returns non-error objects as-is", (t) => {
   t.is(deserialize("string"), "string");
   t.is(deserialize(42), 42);
