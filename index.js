@@ -25,18 +25,19 @@ export function serialize(error) {
     stack: error.stack,
   };
 
-  if (error.code !== undefined) {
-    serialized.code = error.code;
+  const { code } = error;
+  if (code !== undefined) {
+    serialized.code = code;
   }
 
-  if (error.cause !== undefined) {
-    serialized.cause = serialize(error.cause);
+  const { cause } = error;
+  if (cause !== undefined) {
+    serialized.cause = serialize(cause);
   }
 
   if (error instanceof AggregateError) {
-    serialized.errors = Array.isArray(error.errors)
-      ? error.errors.map(serialize)
-      : error.errors;
+    const { errors } = error;
+    serialized.errors = Array.isArray(errors) ? errors.map(serialize) : errors;
   }
 
   for (const key of Object.keys(error)) {
