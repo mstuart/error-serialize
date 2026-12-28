@@ -77,3 +77,39 @@ test("restoring causes keeps native Error property descriptors", (t) => {
   t.true(descriptor.writable);
   t.deepEqual(Object.keys(restored), []);
 });
+
+test("reads built-in error accessors once during serialization", (t) => {
+  const reads = { cause: 0, code: 0, errors: 0 };
+  const error = new AggregateError([new Error("member")], "outer");
+  Object.defineProperties(error, {
+    cause: {
+      configurable: true,
+      get() {
+        reads.cause += 1;
+        return reads.cause === 1 ? new TypeError("inner") : undefined;
+      },
+    },
+    code: {
+      configurable: true,
+      enumerable: true,
+      get() {
+        reads.code += 1;
+        return reads.code === 1 ? "ERR_FIRST" : "ERR_SECOND";
+      },
+    },
+    errors: {
+      configurable: true,
+      get() {
+        reads.errors += 1;
+        return reads.errors === 1 ? [new TypeError("member")] : [];
+      },
+    },
+  });
+
+  const serialized = serialize(error);
+
+  t.deepEqual(reads, { cause: 1, code: 1, errors: 1 });
+  t.is(serialized.code, "ERR_FIRST");
+  t.is(serialized.cause.name, "TypeError");
+  t.is(serialized.errors[0].name, "TypeError");
+});
