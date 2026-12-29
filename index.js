@@ -14,10 +14,16 @@ function getErrorConstructor(name) {
     : Error;
 }
 
-export function serialize(error) {
+function serializeError(error, ancestors) {
   if (!(error instanceof Error)) {
     return error;
   }
+  if (ancestors.has(error)) {
+    throw new TypeError(
+      "Cannot serialize a circular Error cause or aggregate member"
+    );
+  }
+  ancestors.add(error);
 
   const serialized = {
     message: error.message,
@@ -32,12 +38,14 @@ export function serialize(error) {
 
   const { cause } = error;
   if (cause !== undefined) {
-    serialized.cause = serialize(cause);
+    serialized.cause = serializeError(cause, ancestors);
   }
 
   if (error instanceof AggregateError) {
     const { errors } = error;
-    serialized.errors = Array.isArray(errors) ? errors.map(serialize) : errors;
+    serialized.errors = Array.isArray(errors)
+      ? errors.map((member) => serializeError(member, ancestors))
+      : errors;
   }
 
   for (const key of Object.keys(error)) {
@@ -51,7 +59,12 @@ export function serialize(error) {
     }
   }
 
+  ancestors.delete(error);
   return serialized;
+}
+
+export function serialize(error) {
+  return serializeError(error, new Set());
 }
 
 export function deserialize(object) {

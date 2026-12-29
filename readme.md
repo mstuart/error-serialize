@@ -101,6 +101,8 @@ accessing properties.
 
 Returns a plain `object` with `name`, `message`, `stack`, and any custom enumerable properties. Recursively serializes `error.cause` and the member reasons in `AggregateError.errors`. Non-Error values are returned as-is.
 
+If an Error appears again along its own cause or aggregate member chain, serialization throws a `TypeError`. The same Error can appear in separate branches.
+
 #### error
 
 Type: `Error`
