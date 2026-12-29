@@ -78,6 +78,25 @@ test("restoring causes keeps native Error property descriptors", (t) => {
   t.deepEqual(Object.keys(restored), []);
 });
 
+test("rejects cycles through causes and aggregate members", (t) => {
+  const outer = new Error("outer");
+  outer.cause = new AggregateError([outer], "inner");
+  t.throws(() => serialize(outer), {
+    instanceOf: TypeError,
+    message: "Cannot serialize a circular Error cause or aggregate member",
+  });
+});
+
+test("serializes an Error shared by different branches", (t) => {
+  const shared = new Error("shared");
+  const aggregate = new AggregateError([shared, shared], "outer", {
+    cause: shared,
+  });
+  const serialized = serialize(aggregate);
+  t.is(serialized.cause.message, "shared");
+  t.deepEqual(serialized.errors, [serialized.cause, serialized.cause]);
+});
+
 test("reads built-in error accessors once during serialization", (t) => {
   const reads = { cause: 0, code: 0, errors: 0 };
   const error = new AggregateError([new Error("member")], "outer");
