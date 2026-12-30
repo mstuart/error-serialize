@@ -67,7 +67,7 @@ export function serialize(error) {
   return serializeError(error, new Set());
 }
 
-export function deserialize(object) {
+function deserializeError(object, ancestors) {
   if (
     typeof object !== "object" ||
     object === null ||
@@ -76,12 +76,21 @@ export function deserialize(object) {
   ) {
     return object;
   }
+  if (ancestors.has(object)) {
+    throw new TypeError(
+      "Cannot deserialize a circular Error cause or aggregate member"
+    );
+  }
+  ancestors.add(object);
 
   const ErrorConstructor = getErrorConstructor(object.name);
   const isAggregate =
     object.name === "AggregateError" && Array.isArray(object.errors);
   const error = isAggregate
-    ? new AggregateError(object.errors.map(deserialize), object.message)
+    ? new AggregateError(
+        object.errors.map((member) => deserializeError(member, ancestors)),
+        object.message
+      )
     : new ErrorConstructor(object.message);
   if (error.name !== object.name) {
     Object.defineProperty(error, "name", {
@@ -102,7 +111,7 @@ export function deserialize(object) {
   if (object.cause !== undefined) {
     Object.defineProperty(error, "cause", {
       configurable: true,
-      value: deserialize(object.cause),
+      value: deserializeError(object.cause, ancestors),
       writable: true,
     });
   }
@@ -121,5 +130,10 @@ export function deserialize(object) {
     }
   }
 
+  ancestors.delete(object);
   return error;
+}
+
+export function deserialize(object) {
+  return deserializeError(object, new Set());
 }

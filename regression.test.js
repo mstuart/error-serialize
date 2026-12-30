@@ -97,6 +97,31 @@ test("serializes an Error shared by different branches", (t) => {
   t.deepEqual(serialized.errors, [serialized.cause, serialized.cause]);
 });
 
+test("rejects circular serialized causes and aggregate members explicitly", (t) => {
+  const outer = { message: "outer", name: "Error" };
+  outer.cause = { errors: [outer], message: "inner", name: "AggregateError" };
+
+  t.throws(() => deserialize(outer), {
+    instanceOf: TypeError,
+    message: "Cannot deserialize a circular Error cause or aggregate member",
+  });
+});
+
+test("deserializes a record shared by different branches", (t) => {
+  const shared = { message: "shared", name: "TypeError" };
+  const result = deserialize({
+    cause: shared,
+    errors: [shared],
+    message: "outer",
+    name: "AggregateError",
+  });
+
+  t.true(result.cause instanceof TypeError);
+  t.true(result.errors[0] instanceof TypeError);
+  t.is(result.cause.message, "shared");
+  t.is(result.errors[0].message, "shared");
+});
+
 test("reads built-in error accessors once during serialization", (t) => {
   const reads = { cause: 0, code: 0, errors: 0 };
   const error = new AggregateError([new Error("member")], "outer");
