@@ -114,6 +114,7 @@ The Error object to serialize.
 Reconstructs an `Error` from any object with string `name` and `message`
 properties. Other values pass through unchanged. Maps `name` to built-in error
 constructors and applies the same rule to causes and `AggregateError` members.
+Circular cause or aggregate member chains are rejected with a `TypeError`.
 For example, a plain cause object with `name: "TypeError"` and a string
 `message` becomes a `TypeError` when deserialized.
 
