@@ -67,13 +67,32 @@ export function serialize(error) {
   return serializeError(error, new Set());
 }
 
+function restoreErrorDetails(error, object, ancestors) {
+  const { stack, code, cause } = object;
+  if (stack !== undefined) {
+    error.stack = stack;
+  }
+
+  if (code !== undefined) {
+    error.code = code;
+  }
+
+  if (cause !== undefined) {
+    Object.defineProperty(error, "cause", {
+      configurable: true,
+      value: deserializeError(cause, ancestors),
+      writable: true,
+    });
+  }
+}
+
 function deserializeError(object, ancestors) {
-  if (
-    typeof object !== "object" ||
-    object === null ||
-    typeof object.name !== "string" ||
-    typeof object.message !== "string"
-  ) {
+  if (typeof object !== "object" || object === null) {
+    return object;
+  }
+  const { name } = object;
+  const message = typeof name === "string" ? object.message : undefined;
+  if (typeof name !== "string" || typeof message !== "string") {
     return object;
   }
   if (ancestors.has(object)) {
@@ -83,38 +102,24 @@ function deserializeError(object, ancestors) {
   }
   ancestors.add(object);
 
-  const ErrorConstructor = getErrorConstructor(object.name);
-  const isAggregate =
-    object.name === "AggregateError" && Array.isArray(object.errors);
+  const ErrorConstructor = getErrorConstructor(name);
+  const errors = name === "AggregateError" ? object.errors : undefined;
+  const isAggregate = Array.isArray(errors);
   const error = isAggregate
     ? new AggregateError(
-        object.errors.map((member) => deserializeError(member, ancestors)),
-        object.message
+        errors.map((member) => deserializeError(member, ancestors)),
+        message
       )
-    : new ErrorConstructor(object.message);
-  if (error.name !== object.name) {
+    : new ErrorConstructor(message);
+  if (error.name !== name) {
     Object.defineProperty(error, "name", {
       configurable: true,
-      value: object.name,
+      value: name,
       writable: true,
     });
   }
 
-  if (object.stack !== undefined) {
-    error.stack = object.stack;
-  }
-
-  if (object.code !== undefined) {
-    error.code = object.code;
-  }
-
-  if (object.cause !== undefined) {
-    Object.defineProperty(error, "cause", {
-      configurable: true,
-      value: deserializeError(object.cause, ancestors),
-      writable: true,
-    });
-  }
+  restoreErrorDetails(error, object, ancestors);
 
   for (const key of Object.keys(object)) {
     if (key === "errors" && isAggregate) {
@@ -124,7 +129,8 @@ function deserializeError(object, ancestors) {
       Object.defineProperty(error, key, {
         configurable: true,
         enumerable: true,
-        value: object[key],
+        value:
+          key === "errors" && name === "AggregateError" ? errors : object[key],
         writable: true,
       });
     }

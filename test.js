@@ -226,3 +226,50 @@ test("serialized result is JSON-serializable", (t) => {
   t.is(parsed.message, "test");
   t.is(parsed.code, "ERR_TEST");
 });
+
+test("deserialize snapshots accessor-backed error fields once", (t) => {
+  const reads = { cause: 0, code: 0, errors: 0, message: 0, name: 0, stack: 0 };
+  const object = {
+    get cause() {
+      reads.cause += 1;
+      return { message: "inner", name: "TypeError" };
+    },
+    get code() {
+      reads.code += 1;
+      return "E_GROUP";
+    },
+    get errors() {
+      reads.errors += 1;
+      return [{ message: "member", name: "RangeError" }];
+    },
+    get message() {
+      reads.message += 1;
+      return "outer";
+    },
+    get name() {
+      reads.name += 1;
+      return "AggregateError";
+    },
+    get stack() {
+      reads.stack += 1;
+      return "saved stack";
+    },
+  };
+
+  const restored = deserialize(object);
+
+  t.true(restored instanceof AggregateError);
+  t.is(restored.message, "outer");
+  t.is(restored.code, "E_GROUP");
+  t.is(restored.stack, "saved stack");
+  t.true(restored.cause instanceof TypeError);
+  t.true(restored.errors[0] instanceof RangeError);
+  t.deepEqual(reads, {
+    cause: 1,
+    code: 1,
+    errors: 1,
+    message: 1,
+    name: 1,
+    stack: 1,
+  });
+});
